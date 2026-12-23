@@ -1,0 +1,114 @@
+{
+  "id": "S08",
+  "title": "本体が切れている間の Webhook",
+  "purpose": "切れている間に届いた出来事が、つなぎ直した後に 1 回だけ届く事を見ます。",
+  "pass": "退避から届き、質問と配達は 1 件だけです。",
+  "steps": [
+    {
+      "do": "sim.channel",
+      "as": "channel",
+      "name": "アシスタント",
+      "useWebhook": true,
+      "allowJoin": true
+    },
+    {
+      "do": "sim.user",
+      "as": "owner",
+      "name": "持ち主"
+    },
+    {
+      "do": "sim.user",
+      "as": "midori",
+      "name": "みどりさん"
+    },
+    {
+      "do": "sim.user",
+      "as": "sato",
+      "name": "佐藤さん"
+    },
+    {
+      "do": "aafc.init"
+    },
+    {
+      "do": "sim.channelKey"
+    },
+    {
+      "do": "receiver.start"
+    },
+    {
+      "do": "config.set",
+      "key": "bridge.url",
+      "value": "$bridgeUrl"
+    },
+    {
+      "do": "config.set",
+      "key": "line.channelId",
+      "value": "$channelId"
+    },
+    {
+      "do": "config.set",
+      "key": "line.assertionKid",
+      "value": "$assertionKid"
+    },
+    {
+      "do": "config.set",
+      "key": "line.apiBase",
+      "value": "$simOrigin"
+    },
+    {
+      "do": "sim.webhookUrl"
+    },
+    {
+      "do": "host.start"
+    },
+    {
+      "do": "sim.friend",
+      "user": "owner"
+    },
+    {
+      "do": "aafc.pair"
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "$pairDisplay"
+    },
+    {
+      "do": "host.stop"
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "止まっている間の質問です"
+    },
+    {
+      "do": "assert",
+      "type": "questionCount",
+      "count": 0
+    },
+    {
+      "do": "host.start"
+    },
+    {
+      "do": "answerNext",
+      "text": "つなぎ直しました。答えです。"
+    },
+    {
+      "do": "assert",
+      "type": "questionCount",
+      "count": 1
+    },
+    {
+      "do": "assert",
+      "type": "simSentText",
+      "kind": "reply",
+      "includes": "つなぎ直しました。答えです。"
+    },
+    {
+      "do": "assert",
+      "type": "deliveryCount",
+      "status": "delivered",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "id": "S02",
+  "title": "ペアリング",
+  "purpose": "コードで持ち主が登録され、同じコードが二度は使えない事を見ます。",
+  "pass": "持ち主が登録され、確認が Reply で返り、コードの再利用で登録が増えません。",
+  "steps": [
+    {
+      "do": "sim.channel",
+      "as": "channel",
+      "name": "アシスタント",
+      "useWebhook": true,
+      "allowJoin": true
+    },
+    {
+      "do": "sim.user",
+      "as": "owner",
+      "name": "持ち主"
+    },
+    {
+      "do": "sim.user",
+      "as": "midori",
+      "name": "みどりさん"
+    },
+    {
+      "do": "sim.user",
+      "as": "sato",
+      "name": "佐藤さん"
+    },
+    {
+      "do": "aafc.init"
+    },
+    {
+      "do": "sim.channelKey"
+    },
+    {
+      "do": "receiver.start"
+    },
+    {
+      "do": "config.set",
+      "key": "bridge.url",
+      "value": "$bridgeUrl"
+    },
+    {
+      "do": "config.set",
+      "key": "line.channelId",
+      "value": "$channelId"
+    },
+    {
+      "do": "config.set",
+      "key": "line.assertionKid",
+      "value": "$assertionKid"
+    },
+    {
+      "do": "config.set",
+      "key": "line.apiBase",
+      "value": "$simOrigin"
+    },
+    {
+      "do": "sim.webhookUrl"
+    },
+    {
+      "do": "host.start"
+    },
+    {
+      "do": "sim.friend",
+      "user": "owner"
+    },
+    {
+      "do": "assert",
+      "type": "accessOwner",
+      "present": false
+    },
+    {
+      "do": "aafc.pair"
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "AAAA-AAAA"
+    },
+    {
+      "do": "assert",
+      "type": "eventOutcome",
+      "outcome": "pairing_wrong_code",
+      "count": 1
+    },
+    {
+      "do": "assert",
+      "type": "pairingAttemptsLeft",
+      "value": 4
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "$pairDisplay"
+    },
+    {
+      "do": "assert",
+      "type": "eventOutcome",
+      "outcome": "pairing_ok",
+      "count": 1
+    },
+    {
+      "do": "assert",
+      "type": "accessOwner",
+      "present": true,
+      "user": "owner"
+    },
+    {
+      "do": "assert",
+      "type": "fileExists",
+      "home": "state/pairing.json",
+      "present": false
+    },
+    {
+      "do": "assert",
+      "type": "simSentCount",
+      "kind": "reply",
+      "count": 1
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "$pairDisplay"
+    },
+    {
+      "do": "assert",
+      "type": "eventOutcome",
+      "outcome": "pairing_ok",
+      "count": 1
+    }
+  ]
+}

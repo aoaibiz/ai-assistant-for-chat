@@ -1,0 +1,148 @@
+{
+  "id": "S04",
+  "title": "持ち主が居るグループ",
+  "purpose": "招待で自動登録され、呼ばれた時だけ答える事を見ます。",
+  "pass": "自動登録され、メンションなしは無反応で本文も残らず、メンションには Reply が返ります。",
+  "steps": [
+    {
+      "do": "sim.channel",
+      "as": "channel",
+      "name": "アシスタント",
+      "useWebhook": true,
+      "allowJoin": true
+    },
+    {
+      "do": "sim.user",
+      "as": "owner",
+      "name": "持ち主"
+    },
+    {
+      "do": "sim.user",
+      "as": "midori",
+      "name": "みどりさん"
+    },
+    {
+      "do": "sim.user",
+      "as": "sato",
+      "name": "佐藤さん"
+    },
+    {
+      "do": "aafc.init"
+    },
+    {
+      "do": "sim.channelKey"
+    },
+    {
+      "do": "receiver.start"
+    },
+    {
+      "do": "config.set",
+      "key": "bridge.url",
+      "value": "$bridgeUrl"
+    },
+    {
+      "do": "config.set",
+      "key": "line.channelId",
+      "value": "$channelId"
+    },
+    {
+      "do": "config.set",
+      "key": "line.assertionKid",
+      "value": "$assertionKid"
+    },
+    {
+      "do": "config.set",
+      "key": "line.apiBase",
+      "value": "$simOrigin"
+    },
+    {
+      "do": "sim.webhookUrl"
+    },
+    {
+      "do": "host.start"
+    },
+    {
+      "do": "sim.friend",
+      "user": "owner"
+    },
+    {
+      "do": "aafc.pair"
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "$pairDisplay"
+    },
+    {
+      "do": "sim.group",
+      "as": "familyGroup",
+      "name": "週末の予定",
+      "members": [
+        "owner",
+        "midori"
+      ]
+    },
+    {
+      "do": "sim.invite",
+      "group": "familyGroup"
+    },
+    {
+      "do": "assert",
+      "type": "accessHas",
+      "kind": "group",
+      "var": "familyGroup",
+      "present": true
+    },
+    {
+      "do": "assert",
+      "type": "conversationRegisteredBy",
+      "var": "familyGroup",
+      "value": "join-owner-present"
+    },
+    {
+      "do": "sim.say",
+      "chat": "familyGroup",
+      "user": "midori",
+      "text": "明日の集合は九時です"
+    },
+    {
+      "do": "assert",
+      "type": "eventOutcome",
+      "outcome": "not_addressed",
+      "count": 1
+    },
+    {
+      "do": "assert",
+      "type": "questionCount",
+      "count": 0
+    },
+    {
+      "do": "assert",
+      "type": "eventLogNoText"
+    },
+    {
+      "do": "sim.say",
+      "chat": "familyGroup",
+      "user": "owner",
+      "text": "明日の集合を教えてください",
+      "mentionBot": true
+    },
+    {
+      "do": "answerNext",
+      "text": "集合は九時です。"
+    },
+    {
+      "do": "assert",
+      "type": "simSentText",
+      "kind": "reply",
+      "includes": "集合は九時です。"
+    },
+    {
+      "do": "assert",
+      "type": "delivery",
+      "idFrom": "lastAnswer",
+      "status": "delivered",
+      "via": "reply"
+    }
+  ]
+}

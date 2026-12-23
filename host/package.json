@@ -1,0 +1,14 @@
+{
+  "name": "ai-assistant-for-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI Assistant for Chat の本体の側(道具 aafc と常駐)。Node.js の標準だけで動く。",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.4.0"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

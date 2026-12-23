@@ -1,0 +1,20 @@
+# 実行で出来る物と、手元の秘密は入れない。
+
+# 依存の置き場と、worker の道具の作業の置き場
+node_modules/
+.wrangler/
+
+# 試験が作る置き場
+.test-home/
+
+# 秘密の置き場(wrangler の手元の値・鍵のファイル)
+.dev.vars
+*.pem
+
+# bytecode
+__pycache__/
+*.pyc
+
+# OS が作る隠しファイル
+.DS_Store
+Thumbs.db

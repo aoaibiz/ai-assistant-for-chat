@@ -1,0 +1,157 @@
+{
+  "id": "S11",
+  "title": "文脈プロバイダの一致と不一致",
+  "purpose": "一致した会話では抜粋が入り、不一致では入らず、混ざらない事を見ます。",
+  "pass": "一致は抜粋が入り、不一致は入らず、ほかの会話の文脈が混ざりません。",
+  "steps": [
+    {
+      "do": "sim.channel",
+      "as": "channel",
+      "name": "アシスタント",
+      "useWebhook": true,
+      "allowJoin": true
+    },
+    {
+      "do": "sim.user",
+      "as": "owner",
+      "name": "持ち主"
+    },
+    {
+      "do": "sim.user",
+      "as": "midori",
+      "name": "みどりさん"
+    },
+    {
+      "do": "sim.user",
+      "as": "sato",
+      "name": "佐藤さん"
+    },
+    {
+      "do": "aafc.init"
+    },
+    {
+      "do": "provider.write",
+      "history": {
+        "週末の予定": {
+          "text": "先週の発注では、みどりさんが九時に集合と決めました。",
+          "messages": [
+            {
+              "at": "2030-01-05T09:00:00Z",
+              "speaker": "みどりさん",
+              "text": "九時に集合しましょう"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "do": "sim.channelKey"
+    },
+    {
+      "do": "receiver.start"
+    },
+    {
+      "do": "config.set",
+      "key": "bridge.url",
+      "value": "$bridgeUrl"
+    },
+    {
+      "do": "config.set",
+      "key": "line.channelId",
+      "value": "$channelId"
+    },
+    {
+      "do": "config.set",
+      "key": "line.assertionKid",
+      "value": "$assertionKid"
+    },
+    {
+      "do": "config.set",
+      "key": "line.apiBase",
+      "value": "$simOrigin"
+    },
+    {
+      "do": "config.set",
+      "key": "context.command",
+      "value": [
+        "node",
+        "$providerPath"
+      ]
+    },
+    {
+      "do": "sim.webhookUrl"
+    },
+    {
+      "do": "host.start"
+    },
+    {
+      "do": "sim.friend",
+      "user": "owner"
+    },
+    {
+      "do": "aafc.pair"
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "$pairDisplay"
+    },
+    {
+      "do": "sim.group",
+      "as": "familyGroup",
+      "name": "週末の予定",
+      "members": [
+        "owner",
+        "midori"
+      ]
+    },
+    {
+      "do": "sim.invite",
+      "group": "familyGroup"
+    },
+    {
+      "do": "sim.group",
+      "as": "workGroup",
+      "name": "発注の連絡",
+      "members": [
+        "owner",
+        "sato"
+      ]
+    },
+    {
+      "do": "sim.invite",
+      "group": "workGroup"
+    },
+    {
+      "do": "sim.say",
+      "chat": "familyGroup",
+      "user": "owner",
+      "text": "先週の集合を教えてください",
+      "mentionBot": true
+    },
+    {
+      "do": "assert",
+      "type": "questionContext",
+      "includes": "九時に集合"
+    },
+    {
+      "do": "sim.say",
+      "chat": "workGroup",
+      "user": "owner",
+      "text": "発注の状況を教えてください",
+      "mentionBot": true
+    },
+    {
+      "do": "assert",
+      "type": "questionContext",
+      "includes": null,
+      "excludes": "九時に集合"
+    },
+    {
+      "do": "assert",
+      "type": "contextStatus",
+      "var": "workGroup",
+      "status": "unavailable"
+    }
+  ]
+}

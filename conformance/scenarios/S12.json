@@ -1,0 +1,199 @@
+{
+  "id": "S12",
+  "title": "人物文脈とメンション付きの発言",
+  "purpose": "履歴から人の記録ができ、記録に沿ったメンション付きの発言が出る事を見ます。",
+  "pass": "質問に相手の記録が入り、宛先が観測した ID で、頼りにした人が配達の記録に残ります。",
+  "steps": [
+    {
+      "do": "sim.channel",
+      "as": "channel",
+      "name": "アシスタント",
+      "useWebhook": true,
+      "allowJoin": true
+    },
+    {
+      "do": "sim.user",
+      "as": "owner",
+      "name": "持ち主"
+    },
+    {
+      "do": "sim.user",
+      "as": "midori",
+      "name": "みどりさん"
+    },
+    {
+      "do": "sim.user",
+      "as": "sato",
+      "name": "佐藤さん"
+    },
+    {
+      "do": "aafc.init"
+    },
+    {
+      "do": "provider.write",
+      "history": {
+        "発注の連絡": {
+          "text": "佐藤さんは取引先の担当です。発注の確認は佐藤さんが行います。",
+          "messages": [
+            {
+              "at": "2030-01-05T09:00:00Z",
+              "speaker": "佐藤さん",
+              "text": "発注を確認します"
+            },
+            {
+              "at": "2030-01-05T09:05:00Z",
+              "speaker": "みどりさん",
+              "text": "家族の予定は週末です"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "do": "sim.channelKey"
+    },
+    {
+      "do": "receiver.start"
+    },
+    {
+      "do": "config.set",
+      "key": "bridge.url",
+      "value": "$bridgeUrl"
+    },
+    {
+      "do": "config.set",
+      "key": "line.channelId",
+      "value": "$channelId"
+    },
+    {
+      "do": "config.set",
+      "key": "line.assertionKid",
+      "value": "$assertionKid"
+    },
+    {
+      "do": "config.set",
+      "key": "line.apiBase",
+      "value": "$simOrigin"
+    },
+    {
+      "do": "config.set",
+      "key": "context.command",
+      "value": [
+        "node",
+        "$providerPath"
+      ]
+    },
+    {
+      "do": "sim.webhookUrl"
+    },
+    {
+      "do": "host.start"
+    },
+    {
+      "do": "sim.friend",
+      "user": "owner"
+    },
+    {
+      "do": "aafc.pair"
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "$pairDisplay"
+    },
+    {
+      "do": "sim.group",
+      "as": "workGroup",
+      "name": "発注の連絡",
+      "members": [
+        "owner",
+        "midori",
+        "sato"
+      ]
+    },
+    {
+      "do": "sim.invite",
+      "group": "workGroup"
+    },
+    {
+      "do": "sim.say",
+      "chat": "workGroup",
+      "user": "sato",
+      "text": "発注の資料を送りました"
+    },
+    {
+      "do": "sim.say",
+      "chat": "workGroup",
+      "user": "midori",
+      "text": "資料を受け取りました"
+    },
+    {
+      "do": "waitTask"
+    },
+    {
+      "do": "people.set",
+      "user": "sato",
+      "basis": "provider",
+      "basisConversation": "workGroup",
+      "fields": {
+        "addressAs": "佐藤さん",
+        "relationToOwner": "取引先の担当",
+        "role": "発注の連絡先",
+        "distance": "formal"
+      }
+    },
+    {
+      "do": "people.set",
+      "user": "midori",
+      "basis": "provider",
+      "basisConversation": "workGroup",
+      "fields": {
+        "addressAs": "みどりさん",
+        "relationToOwner": "家族",
+        "distance": "close"
+      }
+    },
+    {
+      "do": "task.done",
+      "id": "$taskId"
+    },
+    {
+      "do": "sim.say",
+      "chat": "workGroup",
+      "user": "owner",
+      "text": "佐藤さんに確認して",
+      "mentionBot": true
+    },
+    {
+      "do": "assert",
+      "type": "questionRoster",
+      "user": "sato",
+      "distance": "formal",
+      "addressAs": "佐藤さん"
+    },
+    {
+      "do": "answerNext",
+      "text": "{sato}さん、発注の確認をお願いします。",
+      "mentions": {
+        "sato": "$sato"
+      },
+      "used": [
+        "$sato"
+      ]
+    },
+    {
+      "do": "assert",
+      "type": "simSentMention",
+      "user": "sato"
+    },
+    {
+      "do": "assert",
+      "type": "delivery",
+      "idFrom": "lastAnswer",
+      "status": "delivered",
+      "via": "reply",
+      "mentionCount": 1,
+      "usedUser": "sato"
+    }
+  ]
+}

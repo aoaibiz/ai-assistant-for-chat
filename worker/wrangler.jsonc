@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-assistant-for-chat",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      { "name": "BRIDGE", "class_name": "BridgeObject" }
+    ]
+  },
+  "exports": {
+    "BridgeObject": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "queues": {
+    "producers": [
+      { "binding": "EVENT_QUEUE", "queue": "ai-assistant-for-chat-events" }
+    ],
+    "consumers": [
+      {
+        "queue": "ai-assistant-for-chat-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 100,
+        "retry_delay": 30
+      }
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  }
+}

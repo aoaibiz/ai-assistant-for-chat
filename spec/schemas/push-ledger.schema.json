@@ -1,0 +1,62 @@
+{
+  "title": "aafc-push-ledger/1",
+  "description": "Push の台帳 state/push-ledger/<月>.json。書くのは ledger だけ(錠 push-ledger)。判定は max(used + 予約の人数, lineUsage.totalUsage) + 人数 <= selfCap。",
+  "type": "object",
+  "required": ["schema", "month", "quota", "selfCap", "used", "reserved", "lineUsage", "capReached", "entries"],
+  "properties": {
+    "schema": { "const": "aafc-push-ledger/1" },
+    "month": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$" },
+    "quota": {
+      "type": "object",
+      "required": ["type", "value", "fetchedAt"],
+      "properties": {
+        "type": { "enum": ["none", "limited", "unknown"] },
+        "value": { "type": ["integer", "null"], "minimum": 0 },
+        "fetchedAt": { "anyOf": [{ "type": "null" }, { "$ref": "#time" }] }
+      }
+    },
+    "selfCap": { "type": ["integer", "null"], "minimum": 0 },
+    "used": { "type": "integer", "minimum": 0 },
+    "reserved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "at", "to", "kind", "recipients"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+          "at": { "$ref": "#time" },
+          "to": { "type": "string", "pattern": "^[UCR][0-9a-f]{32}$" },
+          "kind": { "enum": ["answer", "proactive"] },
+          "recipients": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "lineUsage": {
+      "type": "object",
+      "required": ["totalUsage", "fetchedAt"],
+      "properties": {
+        "totalUsage": { "type": ["integer", "null"], "minimum": 0 },
+        "fetchedAt": { "anyOf": [{ "type": "null" }, { "$ref": "#time" }] }
+      }
+    },
+    "capReached": { "type": "boolean" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["at", "to", "kind", "recipients", "note", "retryKey"],
+        "properties": {
+          "at": { "$ref": "#time" },
+          "to": { "type": "string", "pattern": "^[UCR][0-9a-f]{32}$" },
+          "kind": { "enum": ["answer", "proactive"] },
+          "recipients": { "type": "integer", "minimum": 1 },
+          "note": { "type": "string", "maxLength": 200 },
+          "retryKey": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "time": { "$anchor": "time", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,3})?Z$" }
+  }
+}

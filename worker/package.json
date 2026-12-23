@@ -1,0 +1,17 @@
+{
+  "name": "ai-assistant-for-chat-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI Assistant for Chat の受け取り役(Cloudflare Worker)と橋(Durable Object)。",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.2"
+  }
+}

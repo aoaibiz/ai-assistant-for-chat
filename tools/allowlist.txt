@@ -1,0 +1,34 @@
+# 載せてよいドメインと URL の許可表(1 行に 1 つ。# で始まる行と空行は読まない)。
+# 書き方は 2 通り。
+#   ドメインだけ(例: example.com) = そのドメインと、その下の名前の全部を許す。
+#   URL の頭(例: スキームから書く) = その頭で始まる URL だけを許す。
+# この表に無いドメインと URL は、tools/scan-public.py が K2 の当たりにする。
+# 足す前に、本文に出す必要があるかを確かめる。要らなければ足さずに、本文から外す。
+# 発行者のサイトと公式の配り元の URL は、最後の [notice-readme] の節に 1 行ずつ書く。
+# その節の URL は NOTICE と README.md の中でだけ許す(ほかのファイルに出れば当たり)。節の行は URL の全体だけを書く。
+
+# 文書用の名前(RFC 2606 / 6761 の予約)
+example.com
+example.net
+example.org
+
+# ライセンスと SPDX の公式の置き場
+apache.org
+spdx.org
+
+# LINE の公式(文書・API・管理画面・規約)
+developers.line.biz
+api.line.me
+manager.line.biz
+terms2.line.me
+
+# Cloudflare の公式(文書・管理画面)
+developers.cloudflare.com
+dash.cloudflare.com
+
+# Node.js の公式
+nodejs.org
+
+# NOTICE と README.md の中でだけ許す(発行者のサイト)
+[notice-readme]
+https://talmudo9.com

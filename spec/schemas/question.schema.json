@@ -1,0 +1,128 @@
+{
+  "title": "aafc-question/1",
+  "description": "質問 state/questions/<番号>.json。書くのは handoff だけ。",
+  "type": "object",
+  "required": ["schema", "id", "kind", "receivedAt", "eventTimestamp", "conversation", "requesterUserId", "text", "webhookEventId", "followUps", "lastActivityAt", "speechStyle", "threadHistory", "contextExcerpt", "people", "closedAt", "closeReason"],
+  "properties": {
+    "schema": { "const": "aafc-question/1" },
+    "id": { "type": "string", "pattern": "^q-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$" },
+    "kind": { "const": "question" },
+    "receivedAt": { "$ref": "#time" },
+    "eventTimestamp": { "$ref": "#time" },
+    "conversation": { "$ref": "#conversation" },
+    "requesterUserId": { "type": ["string", "null"], "pattern": "^U[0-9a-f]{32}$" },
+    "text": { "type": "string", "maxLength": 20000 },
+    "webhookEventId": { "type": ["string", "null"], "maxLength": 200 },
+    "followUps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["at", "text", "requesterUserId"],
+        "properties": {
+          "at": { "$ref": "#time" },
+          "text": { "type": "string", "maxLength": 20000 },
+          "requesterUserId": { "type": ["string", "null"], "pattern": "^U[0-9a-f]{32}$" },
+          "webhookEventId": { "type": ["string", "null"], "maxLength": 200 }
+        }
+      }
+    },
+    "lastActivityAt": { "$ref": "#time" },
+    "speechStyle": { "enum": ["formal", "casual"] },
+    "threadHistory": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": ["id", "receivedAt", "text", "followUps", "answerText", "closeReason"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^q-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$" },
+          "receivedAt": { "$ref": "#time" },
+          "text": { "type": "string", "maxLength": 20000 },
+          "followUps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["at", "text"],
+              "properties": {
+                "at": { "$ref": "#time" },
+                "text": { "type": "string", "maxLength": 20000 }
+              }
+            }
+          },
+          "answerText": { "type": ["string", "null"], "maxLength": 20000 },
+          "closeReason": { "type": ["string", "null"], "enum": ["answered", "answer_timeout", null] }
+        }
+      }
+    },
+    "contextExcerpt": { "type": ["string", "null"], "maxLength": 100000 },
+    "contextStale": { "type": "boolean" },
+    "people": {
+      "type": "object",
+      "required": ["requester", "mentioned", "roster"],
+      "properties": {
+        "requester": { "anyOf": [{ "type": "null" }, { "$ref": "#personEntry" }] },
+        "mentioned": { "type": "array", "maxItems": 20, "items": { "$ref": "#personEntry" } },
+        "roster": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "required": ["userId", "displayName", "addressAs", "relationToOwner", "distance", "mentionable"],
+            "properties": {
+              "userId": { "type": "string", "pattern": "^U[0-9a-f]{32}$" },
+              "displayName": { "type": ["string", "null"] },
+              "addressAs": { "type": ["string", "null"] },
+              "relationToOwner": { "type": ["string", "null"] },
+              "distance": { "type": ["string", "null"], "enum": ["close", "neutral", "formal", null] },
+              "mentionable": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "closedAt": { "anyOf": [{ "type": "null" }, { "$ref": "#time" }] },
+    "closeReason": { "type": ["string", "null"], "enum": ["answered", "answer_timeout", null] }
+  },
+  "$defs": {
+    "time": { "$anchor": "time", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,3})?Z$" },
+    "conversation": {
+      "$anchor": "conversation",
+      "type": "object",
+      "required": ["type", "id", "name"],
+      "properties": {
+        "type": { "enum": ["user", "group", "room"] },
+        "id": { "type": "string", "pattern": "^[UCR][0-9a-f]{32}$" },
+        "name": { "type": ["string", "null"], "maxLength": 200 }
+      }
+    },
+    "personEntry": {
+      "$anchor": "personEntry",
+      "type": "object",
+      "required": ["userId", "displayName", "isOwner", "mentionable", "recordStatus", "record"],
+      "properties": {
+        "userId": { "type": "string", "pattern": "^U[0-9a-f]{32}$" },
+        "displayName": { "type": ["string", "null"] },
+        "isOwner": { "type": "boolean" },
+        "mentionable": { "type": "boolean" },
+        "recordStatus": { "enum": ["profiled", "seen", "none"] },
+        "record": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["addressAs", "relationToOwner", "role", "distance", "notes", "conversationNotes"],
+              "properties": {
+                "addressAs": { "type": ["string", "null"] },
+                "relationToOwner": { "type": ["string", "null"] },
+                "role": { "type": ["string", "null"] },
+                "distance": { "type": ["string", "null"], "enum": ["close", "neutral", "formal", null] },
+                "notes": { "type": "array", "items": { "type": "string" } },
+                "conversationNotes": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

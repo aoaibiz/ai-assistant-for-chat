@@ -1,0 +1,151 @@
+{
+  "id": "S13",
+  "title": "届かないメンション",
+  "purpose": "名簿に居ない宛先と、1 対 1 でのメンションが受け付けられない事を見ます。",
+  "pass": "理由つきで断り、どちらも送りません。",
+  "steps": [
+    {
+      "do": "sim.channel",
+      "as": "channel",
+      "name": "アシスタント",
+      "useWebhook": true,
+      "allowJoin": true
+    },
+    {
+      "do": "sim.user",
+      "as": "owner",
+      "name": "持ち主"
+    },
+    {
+      "do": "sim.user",
+      "as": "midori",
+      "name": "みどりさん"
+    },
+    {
+      "do": "sim.user",
+      "as": "sato",
+      "name": "佐藤さん"
+    },
+    {
+      "do": "aafc.init"
+    },
+    {
+      "do": "sim.channelKey"
+    },
+    {
+      "do": "receiver.start"
+    },
+    {
+      "do": "config.set",
+      "key": "bridge.url",
+      "value": "$bridgeUrl"
+    },
+    {
+      "do": "config.set",
+      "key": "line.channelId",
+      "value": "$channelId"
+    },
+    {
+      "do": "config.set",
+      "key": "line.assertionKid",
+      "value": "$assertionKid"
+    },
+    {
+      "do": "config.set",
+      "key": "line.apiBase",
+      "value": "$simOrigin"
+    },
+    {
+      "do": "sim.webhookUrl"
+    },
+    {
+      "do": "host.start"
+    },
+    {
+      "do": "sim.friend",
+      "user": "owner"
+    },
+    {
+      "do": "aafc.pair"
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "$pairDisplay"
+    },
+    {
+      "do": "sim.group",
+      "as": "familyGroup",
+      "name": "週末の予定",
+      "members": [
+        "owner",
+        "midori"
+      ]
+    },
+    {
+      "do": "sim.invite",
+      "group": "familyGroup"
+    },
+    {
+      "do": "sim.say",
+      "chat": "familyGroup",
+      "user": "owner",
+      "text": "確認をお願いします",
+      "mentionBot": true
+    },
+    {
+      "do": "answerAttempt",
+      "text": "{ghost}さん、確認をお願いします。",
+      "mentions": {
+        "ghost": "<U:b*32>"
+      },
+      "reason": "mention_target_unknown",
+      "expectExit": 4
+    },
+    {
+      "do": "answerFile",
+      "text": "{ghost}さん、確認をお願いします。",
+      "mentions": {
+        "ghost": "<U:b*32>"
+      }
+    },
+    {
+      "do": "assert",
+      "type": "rejectionReason",
+      "reason": "mention_target_unknown"
+    },
+    {
+      "do": "assert",
+      "type": "simSentCount",
+      "count": 1
+    },
+    {
+      "do": "answerNext",
+      "text": "確認しました。"
+    },
+    {
+      "do": "sim.sayDirect",
+      "user": "owner",
+      "text": "直接の質問です"
+    },
+    {
+      "do": "answerAttempt",
+      "text": "{midori}さん、確認をお願いします。",
+      "mentions": {
+        "midori": "$midori"
+      },
+      "reason": "mention_not_in_direct",
+      "expectExit": 4
+    },
+    {
+      "do": "answerNext",
+      "text": "直接答えます。"
+    },
+    {
+      "do": "assert",
+      "type": "simSentText",
+      "kind": "reply",
+      "includes": "直接答えます。"
+    }
+  ]
+}

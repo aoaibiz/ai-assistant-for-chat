@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.ai-assistant-for-chat</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{NODE_PATH}}</string>
+    <string>host/bin/aafc.mjs</string>
+    <string>run</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>{{KIT_DIR}}</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+  <key>ExitTimeOut</key>
+  <integer>30</integer>
+  <key>StandardOutPath</key>
+  <string>{{LOG_DIR}}/aafc.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{LOG_DIR}}/aafc.err.log</string>
+</dict>
+</plist>

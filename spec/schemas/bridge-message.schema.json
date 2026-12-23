@@ -1,0 +1,40 @@
+{
+  "title": "橋の封筒",
+  "description": "本体の常駐と橋の間の JSON の封筒。生存の確認の文字列 ping と pong は JSON でないので、この形の外。",
+  "anyOf": [
+    {
+      "type": "object",
+      "required": ["type", "v", "ts", "sig"],
+      "properties": {
+        "type": { "const": "auth" },
+        "v": { "const": 1 },
+        "ts": { "type": "integer", "minimum": 0 },
+        "sig": { "type": "string", "pattern": "^[A-Za-z0-9+/]+={0,2}$", "maxLength": 100 }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "const": "auth-ok" } }
+    },
+    {
+      "type": "object",
+      "required": ["type", "id", "body", "signature", "receivedAt"],
+      "properties": {
+        "type": { "const": "deliver" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "body": { "type": "string" },
+        "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]+={0,2}$", "maxLength": 100 },
+        "receivedAt": { "type": "integer", "minimum": 0 }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "enum": ["ack", "nack"] },
+        "id": { "type": "string", "minLength": 1, "maxLength": 100 }
+      }
+    }
+  ]
+}

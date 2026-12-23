@@ -1,0 +1,115 @@
+{
+  "title": "aafc-config/1",
+  "description": "設定 config.json。秘密を入れない。無い鍵は既定の値。bridge.url・line.channelId・line.assertionKid は run・doctor・webhook・quota の時に要る。",
+  "type": "object",
+  "required": ["schema"],
+  "properties": {
+    "schema": { "const": "aafc-config/1" },
+    "bridge": {
+      "type": "object",
+      "properties": {
+        "url": { "type": ["string", "null"], "pattern": "^wss?://[^\\s]+$", "maxLength": 2000 }
+      }
+    },
+    "line": {
+      "type": "object",
+      "properties": {
+        "channelId": { "type": ["string", "null"], "pattern": "^[0-9]{1,20}$" },
+        "assertionKid": { "type": ["string", "null"], "minLength": 1, "maxLength": 200 },
+        "apiBase": { "type": "string", "pattern": "^https?://[^\\s/]+(:[0-9]+)?$" }
+      }
+    },
+    "access": {
+      "type": "object",
+      "properties": {
+        "groupReplyMode": { "enum": ["mention-only", "allowed-users"] },
+        "autoRegisterOnJoin": { "enum": ["owner-present", "always", "off"] },
+        "callNames": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 40 } }
+      }
+    },
+    "handoff": {
+      "type": "object",
+      "properties": {
+        "waitLimitMs": { "type": "integer", "minimum": 1000, "maximum": 86400000 },
+        "pollMs": { "type": "integer", "minimum": 50, "maximum": 60000 },
+        "historyExchanges": { "type": "integer", "minimum": 0, "maximum": 50 },
+        "historyTextCap": { "type": "integer", "minimum": 100, "maximum": 20000 }
+      }
+    },
+    "answerer": {
+      "type": "object",
+      "properties": {
+        "onItem": { "type": ["array", "null"], "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "replyWindowMs": { "type": "integer", "minimum": 0, "maximum": 600000 }
+      }
+    },
+    "push": {
+      "type": "object",
+      "properties": {
+        "selfCap": { "type": ["integer", "null"], "minimum": 0 },
+        "capRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "promoteAfterHours": { "type": "number", "minimum": 0, "maximum": 720 },
+        "monthUtcOffsetMinutes": { "type": "integer", "minimum": -720, "maximum": 840 },
+        "reconcileMinutes": { "type": "integer", "minimum": 1, "maximum": 1440 }
+      }
+    },
+    "proactive": {
+      "type": "object",
+      "properties": {
+        "scope": { "enum": ["none", "owner", "listed"] },
+        "conversations": { "type": "array", "items": { "type": "string", "pattern": "^[UCR][0-9a-f]{32}$" } },
+        "mentions": { "enum": ["none", "roster"] }
+      }
+    },
+    "mentions": {
+      "type": "object",
+      "properties": {
+        "inReplies": { "enum": ["roster", "requester-only", "none"] },
+        "allowAll": { "type": "boolean" }
+      }
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "command": { "type": ["array", "null"], "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 300000 },
+        "maxAgeHours": { "type": "number", "minimum": 0, "maximum": 8760 },
+        "excerptChars": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "maxBytes": { "type": "integer", "minimum": 1024, "maximum": 16777216 }
+      }
+    },
+    "people": {
+      "type": "object",
+      "properties": {
+        "rosterCap": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "notesCap": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "direct": { "enum": ["casual", "formal"] },
+        "group": { "enum": ["casual", "formal"] }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "properties": {
+        "lineProfileHours": { "type": "number", "minimum": 1, "maximum": 24 },
+        "messageTextDays": { "type": ["integer", "null"], "minimum": 1, "maximum": 3650 }
+      }
+    },
+    "messages": {
+      "type": "object",
+      "properties": {
+        "paired": { "type": "string", "maxLength": 5000 },
+        "onJoin": { "type": "string", "maxLength": 5000 }
+      }
+    }
+  }
+}

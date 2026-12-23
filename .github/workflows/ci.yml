@@ -1,0 +1,115 @@
+name: ci
+
+# 読むだけの CI。3 つの OS で、検査 2 本・単体の試験・模擬の LINE を使った適合試験を流す。
+# - 権限は contents の読みだけ。秘密は使わない。
+# - 起動は push(main)と pull_request と手動だけ。外の PR で権限つきに動く起動(pull_request_target など)は使わない。
+# - 第三者の action は使わない(版を固定できない物を入れない)。木の取り出しも run の手順で行う。
+# - Node は runner に入っている物を使い、host/package.json と worker/package.json の engines を満たすかを、
+#   版の数字の全部(大・中・小)で確かめる(版の数字はここに書かない)。
+# - 流す全部の手順で PYTHONDONTWRITEBYTECODE=1(bytecode を木に作らない)。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  verify:
+    name: verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: get the tree
+        run: |
+          set -eu
+          git config --global core.autocrlf false
+          git init -q .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_SHA}"
+          git checkout -q --detach FETCH_HEAD
+
+      - name: choose python (3.11 or newer)
+        run: |
+          set -eu
+          for c in python3 python py; do
+            if found=$(command -v "$c" 2>&1); then
+              if ok=$("$c" -c 'import sys; print(sys.version_info >= (3, 11))' 2>&1) && [ "$ok" = "True" ]; then
+                echo "PY=$c" >> "$GITHUB_ENV"
+                "$c" --version
+                exit 0
+              fi
+            fi
+          done
+          echo "no python 3.11 or newer on this runner" >&2
+          exit 1
+
+      - name: check node (engines of host/package.json and worker/package.json)
+        run: |
+          set -eu
+          found=$(command -v node 2>&1) || { echo "no node on this runner" >&2; exit 1; }
+          node -e '
+            const fs = require("node:fs");
+            const have = process.versions.node.split(".").map(Number);
+            for (const file of ["host/package.json", "worker/package.json"]) {
+              const range = (JSON.parse(fs.readFileSync(file, "utf8")).engines || {}).node || "";
+              const m = /^>=\s*(\d+)\.(\d+)\.(\d+)$/.exec(range.trim());
+              if (!m) { console.error(file + ": engines.node is not >=x.y.z"); process.exit(1); }
+              const want = m.slice(1).map(Number);
+              console.log("node " + process.versions.node + " (" + file + " engines.node " + range + ")");
+              const cmp = have[0] - want[0] || have[1] - want[1] || have[2] - want[2];
+              if (cmp < 0) {
+                console.error("the node on this runner is older than engines.node of " + file);
+                process.exit(1);
+              }
+            }
+          '
+
+      - name: scan-public (K1 K2 K4)
+        if: ${{ !cancelled() }}
+        run: '"$PY" tools/scan-public.py'
+
+      - name: check-kit (K6 K7)
+        if: ${{ !cancelled() }}
+        run: '"$PY" tools/check-kit.py'
+
+      - name: self-test of the two checks
+        if: ${{ !cancelled() }}
+        run: '"$PY" tools/self-test.py'
+
+      - name: unit tests (host)
+        if: ${{ !cancelled() }}
+        run: cd host && node --test
+
+      - name: unit tests (worker)
+        if: ${{ !cancelled() }}
+        run: cd worker && node --test
+
+      - name: unit tests (simulated LINE)
+        if: ${{ !cancelled() }}
+        run: cd conformance/sim && node --test
+
+      - name: conformance (against the simulated LINE)
+        if: ${{ !cancelled() }}
+        run: |
+          set -eu
+          node conformance/run.mjs
