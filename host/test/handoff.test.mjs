@@ -1427,3 +1427,55 @@ test('取り直せなかった時は、前に取れた抜粋を使い contextSta
   assert.equal(qc.contextExcerpt, '取れた文脈');
   assert.equal(qc.contextStale, false, '取り直せたら古い印は付かない');
 });
+
+test('使い切った答えの静かな届け直しの時刻は上書きの状態に残し、届け直しの直後に常駐を起こし直しても 15 分の前は叩かない。閉じたら消す', async () => {
+  const h = await makeHarness();
+  const exhausted = () => new reasons.ReasonError('delivery_unconfirmed', 'resend budget used');
+  h.fake.deliver = async () => {
+    throw exhausted();
+  };
+  const q = await open(h, textEvent({ id: 'ev-retry-quiet-restart' }));
+  await h.handoff.writeAnswer(q.id, { text: 'はい' });
+  let now = Date.parse(T0);
+  await h.handoff.poll();
+  now += RETRY_MAX_MS;
+  h.setNow(at(now));
+  await h.handoff.poll();
+  assert.equal(h.calls.delivered.filter((c) => c.question.id === q.id).length, 2, '2 回目は静かな届け直し');
+  const counts = async () => [
+    (await deliveries(h)).filter((row) => row.id === q.id && row.status === 'retrying').length,
+    (await events(h)).filter((e) => e.outcome === 'delivery_retrying').length,
+  ];
+  assert.deepEqual(await counts(), [1, 1], '静かな届け直しは行を足さない');
+  const kept = await h.store.readJson(`state/retries/${q.id}.json`);
+  assert.deepEqual(kept, { id: q.id, count: 1, lastAt: at(now), reason: 'delivery_unconfirmed' }, '最後に試した時刻を状態に残す');
+
+  // 静かな届け直しの直後に起こし直す
+  const again = await makeHarnessOn(h);
+  let mode = 'exhausted';
+  again.ctx.parts.delivery.deliverAnswer = async (args) => {
+    again.calls.delivered.push(args);
+    if (mode === 'exhausted') throw exhausted();
+    return { status: 'ready', via: null, reason: 'push_recipients_unknown' };
+  };
+  h.setNow(at(now + 1000));
+  await again.handoff.poll();
+  assert.equal(again.calls.delivered.length, 0, '起こし直しても、静かな届け直しから 15 分の前は叩かない');
+  h.setNow(at(now + RETRY_MAX_MS - 1000));
+  await again.handoff.poll();
+  assert.equal(again.calls.delivered.length, 0);
+  now += RETRY_MAX_MS;
+  h.setNow(at(now));
+  await again.handoff.poll();
+  assert.equal(again.calls.delivered.length, 1, '15 分の後に届け直す');
+  assert.deepEqual(await counts(), [1, 1], '起こし直しの後も行を足さない');
+  assert.equal((await h.store.readJson(`state/retries/${q.id}.json`)).lastAt, at(now), '時刻は上書き');
+
+  // 確定したら閉じ、状態を消す
+  mode = 'ready';
+  now += RETRY_MAX_MS;
+  h.setNow(at(now));
+  await again.handoff.poll();
+  assert.equal((await question(h, q.id)).closeReason, 'answered');
+  assert.equal(await h.store.readJson(`state/retries/${q.id}.json`), null, '閉じたら消す');
+});

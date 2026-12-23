@@ -146,6 +146,7 @@ function makeHost(home, { stopAt = null, contextDelayMs = 0, submitWaitMs } = {}
     errs,
     handoff: parts.handoff,
     send: (events) => intake.handleEnvelope(envelope(events)),
+    receive: (env) => intake.handleEnvelope(env),
     questions: async () => {
       const names = (await createStore(home).list('state/questions')).filter((n) => n.endsWith('.json'));
       const docs = [];
@@ -412,5 +413,62 @@ test('Webhook の再送: 503 を受けた出来事は、再送が入なら直っ
     } finally {
       await relay.stop();
     }
+  }
+});
+
+// 受け取り役の code その物(worker/src/index.js)を、受け取り役の単体の試験と同じ起こし方(worker/test/support.mjs)で動かし、
+// 模擬の LINE → 受け取り役の /webhook → 橋 → 本体の受け口、を 1 本で通す。橋の先は、常駐の onDeliver と同じ結線
+// (deliver の封筒の本文と署名を受け口へ渡し、ack なら ack・それ以外は nack を返す)。
+// 受け取り役の起こし方は実行環境の作り物(Response など)を入れるので、この file の最後の試験として流す。
+test('Webhook の再送(受け取り役の code を通す): 橋にも Queue にも預けられず 503 を返した出来事は、同じ webhookEventId の再送で 200 になり、質問は 1 つ', async () => {
+  const { createWorld, flush } = await import('../../worker/test/support.mjs');
+  let world = null;
+  const sim = createLineSim({
+    seed: 'intake-worker-redelivery',
+    clock: () => Date.parse(START),
+    fetchImpl: async (url, init) => (await world.request(new URL(url).pathname, init)).res,
+  });
+  const channelId = sim.createChannel({ useWebhook: true }).channelId;
+  sim.setWebhookRedelivery(channelId, true);
+  world = createWorld({ lineSecret: sim.channelSecret(channelId), bridgeSecret: SECRET });
+  const owner = sim.createUser({ displayName: '持ち主' }).userId;
+  await sim.befriend(channelId, owner);
+  const home = await makeHome(owner);
+  const host = makeHost(home);
+  sim.setWebhookEndpoint(channelId, 'https://receiver.example.com/webhook');
+
+  // 1 回目: 本体はつながっておらず(橋へ届かない)、Queue への送りも失敗する。
+  world.queue.failNextSend(1);
+  const said = await sim.say({ channelId, userId: owner, text: '明日の予定は?' });
+  assert.equal(said.delivery.status, 503, '橋にも Queue にも預けられなければ受け取り役は 503');
+  assert.equal(world.queue.sent.length, 0);
+  assert.deepEqual(await host.questions(), []);
+
+  // 本体がつながる。
+  const ws = await world.connect();
+  ws.addEventListener('message', ({ data }) => {
+    if (data === 'pong') return;
+    const msg = JSON.parse(data);
+    if (msg.type !== 'deliver') return;
+    host.receive({ body: msg.body, signature: msg.signature }).then(
+      (out) => ws.send(JSON.stringify({ type: out?.ack === true ? 'ack' : 'nack', id: msg.id })),
+      () => ws.send(JSON.stringify({ type: 'nack', id: msg.id })),
+    );
+  });
+  try {
+    assert.equal((await sim.advanceAndRedeliver(REDELIVERY_INTERVAL_MS - 1)).redelivered, 0, '間隔の前は送り直さない');
+    assert.equal((await sim.advanceAndRedeliver(1)).redelivered, 1, '同じ出来事を 1 回 送り直す');
+    const sent = sim.events.get(said.eventId).deliveries.map((d) => [d.status, d.isRedelivery]);
+    assert.deepEqual(sent, [[503, false], [200, true]], '再送は受け取り役が 200 を返す');
+    const qs = await host.questions();
+    assert.equal(qs.length, 1, '再送で質問が 1 つ');
+    assert.equal(qs[0].webhookEventId, said.eventId, '同じ webhookEventId');
+    assert.equal(qs[0].text, '明日の予定は?');
+    assert.equal(world.queue.sent.length, 0, '橋で ack されたので Queue へは送らない');
+    assert.equal((await sim.advanceAndRedeliver(REDELIVERY_INTERVAL_MS * 10)).redelivered, 0, '200 の後は送り直さない');
+    assert.equal((await host.questions()).length, 1);
+  } finally {
+    ws.close(1000, 'done');
+    await flush(world.state);
   }
 });

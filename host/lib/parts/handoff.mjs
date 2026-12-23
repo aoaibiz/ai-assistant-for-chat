@@ -65,6 +65,8 @@ const qRel = (id) => `state/questions/${id}.json`;
 const tRel = (id) => `state/tasks/${id}.json`;
 const aRel = (id) => `state/answers/${id}.json`;
 const cRel = (id) => `${CONSUMED_DIR}/${id}.json`;
+// 使い切った答えの最後の届け直しの時刻(上書きの状態・記録の行ではない)。
+const retryRel = (id) => `state/retries/${id}.json`;
 const rRel = (id) => `state/rejections/${id}.json`;
 const raRel = (id) => `state/rejections/${id}.answer.json`;
 
@@ -205,11 +207,29 @@ export function createHandoff(ctx) {
       lastAt = row.at;
       reason = row.reason;
     }
+    // 使い切った答えの静かな届け直し(行を足さない)は、最後に試した時刻を上書きの状態(state/retries/<番号>.json)に残す。
+    // 常駐を起こし直した後も、その時刻から間隔を数える。回数と理由が配達の記録と同じ時だけ使う。
+    let quiet = null;
+    try {
+      quiet = await store.readJson(retryRel(id));
+    } catch {
+      quiet = null;
+    }
+    if (quiet && quiet.count === count && quiet.reason === reason && timeOf(quiet.lastAt) > timeOf(lastAt)) lastAt = quiet.lastAt;
     const memo = retryMemo.get(id);
     if (memo && memo.count > count) return { ...memo };
-    // 使い切った答えの静かな届け直し(行を足さない)は、最後に試した時刻をこの process の中だけで持つ。
+    // 状態に書けなかった間は、この process の中の控えを使う。
     if (memo && memo.count === count && memo.reason === reason && timeOf(memo.lastAt) > timeOf(lastAt)) return { ...memo };
     return { count, lastAt, reason };
+  }
+
+  // 閉じた答えの届け直しの時刻を消す(無ければ何もしない。残っても、閉じた質問には使わない)。
+  async function forgetRetry(id) {
+    try {
+      await store.remove(retryRel(id));
+    } catch {
+      // 消せなくても閉じる
+    }
   }
 
   // ---- 質問と手番の控え ----
@@ -692,6 +712,11 @@ export function createHandoff(ctx) {
       // 行も出来事も足さず、閉じず、捨てない(status と doctor の黄は出たまま)。結果が変わった時だけ書く。
       if (reason === RETRY_EXHAUSTED && prev.count > 0 && prev.reason === RETRY_EXHAUSTED) {
         retryMemo.set(id, { count: prev.count, lastAt: at, reason });
+        try {
+          await store.writeJson(retryRel(id), { id, count: prev.count, lastAt: at, reason });
+        } catch (writeErr) {
+          log.diag('warn', '届け直しの時刻を状態に書けませんでした', { reason: reasonOf(writeErr) ?? 'internal_error' });
+        }
         return;
       }
       const count = prev.count + 1;
@@ -712,6 +737,7 @@ export function createHandoff(ctx) {
       return;
     }
     retryMemo.delete(id);
+    await forgetRetry(id);
     try {
       await withConversation(question.conversation.id, () => closeQuestionLocked(id, 'answered'));
     } catch (err) {
@@ -782,6 +808,7 @@ export function createHandoff(ctx) {
       // 配達は確定済み(送った後に止まった・届け方が確定の後に投げた)。送らずに閉じる。
       await withConversation(question.conversation.id, () => closeQuestionLocked(id, 'answered'));
       retryMemo.delete(id);
+      await forgetRetry(id);
       settle(id, { questionId: id, outcome: status });
       return { promise: Promise.resolve() };
     }

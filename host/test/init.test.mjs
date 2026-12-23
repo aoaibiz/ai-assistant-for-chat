@@ -423,3 +423,23 @@ test('--bridge-url: 形・頭・認証の情報が違えば usage_invalid で何
   assert.equal(broken.json.reason, 'config_invalid');
   assert.equal(await readFile(join(home, 'config.json'), 'utf8'), '{ "schema": "aafc-config/1", "handoff": { "waitLimitMs": "x" } }');
 });
+
+test('--bridge-url: 設定を書き直しても、元の config.json の権限(mode)を引き継ぐ', async (t) => {
+  const root = await tmpRoot(t);
+  const why = await cannotSetModes(root);
+  if (why) return t.skip(why);
+  const home = join(root, 'home');
+  const env = { AAFC_HOME: home };
+  assert.equal((await cli(['init'], env)).code, 0);
+  const cases = [
+    [0o600, 'https://a.example.com', 'wss://a.example.com/bridge'],
+    [0o640, 'https://b.example.com', 'wss://b.example.com/bridge'],
+  ];
+  for (const [mode, given, written] of cases) {
+    await chmod(join(home, 'config.json'), mode);
+    const r = await cli(['init', '--bridge-url', given], env);
+    assert.equal(r.code, 0);
+    assert.equal(JSON.parse(await readFile(join(home, 'config.json'), 'utf8')).bridge.url, written);
+    assert.equal((await stat(join(home, 'config.json'))).mode & 0o777, mode, `書き直した後も ${mode.toString(8)}`);
+  }
+});

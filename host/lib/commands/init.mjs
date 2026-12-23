@@ -69,7 +69,7 @@ async function writeBridgeUrl(cmd, store, url) {
     const first = checked.errors[0];
     return cmd.fail('config_invalid', `${first.path === '' ? '(root)' : first.path} ${first.rule}`);
   }
-  await store.writeJson(CONFIG, updated);
+  await store.writeJson(CONFIG, updated, { keepMode: true });
   return true;
 }
 

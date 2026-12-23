@@ -52,9 +52,25 @@ $env:AAFC_LINE_API_BASE = '<人が伝えた模擬の宛先>'
 
 | 項目 | 中身 |
 |---|---|
-| 効く範囲 | 置いた shell の中だけです。命令ごとに shell が替わる時は、各命令の頭に `AAFC_LINE_API_BASE='<人が伝えた模擬の宛先>'` を付けて流してください。常駐(段 5)も同じ環境で起こします |
+| 効く範囲 | 置いた shell の中と、その shell から起こした命令だけです。常駐(段 5)も、値を置いた shell から起こします |
 | 合格の印 | 段 1 の診断で `network` と `clock` が緑です |
 | 黄の `api_base_custom` | 段 3 から出ます。模擬の通しでは、出たままで構いません |
+
+命令ごとに shell が替わる時は、各命令に値を付けて流します。段 1 から段 10 までの全部の命令と、段 5 の常駐(`run`)も同じ形です。
+
+POSIX の shell の時は、命令の頭に付けます。
+
+```sh
+AAFC_LINE_API_BASE='<人が伝えた模擬の宛先>' node host/bin/aafc.mjs doctor --stage 1
+AAFC_LINE_API_BASE='<人が伝えた模擬の宛先>' node host/bin/aafc.mjs run
+```
+
+Windows の PowerShell の時は、同じ行で先に `$env:` に置き、`;` の後に命令を書きます。PowerShell では、命令の頭に `名前='値'` を付けても環境変数になりません。
+
+```powershell
+$env:AAFC_LINE_API_BASE = '<人が伝えた模擬の宛先>'; node host/bin/aafc.mjs doctor --stage 1
+$env:AAFC_LINE_API_BASE = '<人が伝えた模擬の宛先>'; node host/bin/aafc.mjs run
+```
 
 ## 段 1: 前提を見る
 
@@ -437,6 +453,8 @@ node host/bin/aafc.mjs context refresh <グループの ID>
 ```
 
 人の記録は、手番として届きます。
+手番は、文脈が在る会話に次の発言か参加が届いた時に、常駐が立てます。`context refresh` は文脈を取って置くだけで、手番は立てません。
+そのため、`context refresh` の後に、記録を書く人にそのグループで 1 回 話してもらいます(H8 の段 9 の分)。`context refresh` の前に話していても、後にもう 1 回 要ります。
 手番は `wait` に、質問と同じ並びで出ます。
 履歴を読み、根拠つきで記録を書いてから、手番を閉じます。
 
@@ -465,9 +483,15 @@ node host/bin/aafc.mjs people list
 ## 段 10: 常駐と答え手の結線を固める
 
 答え手の結線を、常設の形にします。
-エージェントの常設の指示に足す節は `templates/agent/` にあります。
 結線は 3 つあります。待つ・起こす・自分で見る、です。
-入れた直後は「待つ」で通し、常設では設定 `answerer.onItem` の「起こす」を使えます。
+この段で決める事は、全部 AI が自分で決めます。人に尋ねる事はありません(人の操作は H1 から H8 だけです)。
+
+| 決める事 | 決め方 |
+|---|---|
+| 結線 | 「待つ」(`node host/bin/aafc.mjs wait`)のままで、この段の合格の印を満たします。「起こす」に替えるかは任意です |
+| 「起こす」の命令 | 設定 `answerer.onItem` は、入れた AI 自身を起こす命令(argv の配列)です。AI が自分の起動の命令から決めて書きます。例は `templates/agent/on-item-examples.md` です。決められない時は書かず、「待つ」のままにします |
+| 常設の指示に足す節 | `templates/agent/instructions.md` の節を、入れた AI 自身の常設の指示(毎回 読む指示の file)に、AI が自分で足します。自分の指示の file に書けない時は、足さずに進めます。合格の印には入りません |
+| 常駐の登録 | `templates/service/` の OS ごとの登録は任意です。登録すると、機械を起こし直した後も常駐が自動で始まります。合格の印は、常駐が動いていて橋が `connected` である事だけです |
 
 常駐を再起動してから、状態を見ます。
 

@@ -129,7 +129,8 @@ export function createStore(home, options = {}) {
     }
   }
 
-  async function writeAtomic(relPath, data, { secret = false } = {}) {
+  // keepMode: 置き換える前の file の権限(mode)を、一時の file に写してから置き換える(Windows を除く)。
+  async function writeAtomic(relPath, data, { secret = false, keepMode = false } = {}) {
     assertHome();
     const abs = resolve(relPath);
     if (abs === home) throw new ReasonError('store_error', 'path_is_home');
@@ -145,6 +146,10 @@ export function createStore(home, options = {}) {
       await handle.close();
       handle = null;
       if (secret && !windows) await fs.chmod(tmp, 0o600);
+      if (keepMode && !secret && !windows) {
+        const before = await fs.stat(abs).catch(() => null);
+        if (before) await fs.chmod(tmp, before.mode & 0o777);
+      }
       await renameWithRetry(tmp, abs);
     } catch (err) {
       await handle?.close().catch(() => {});

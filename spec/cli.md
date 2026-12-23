@@ -98,7 +98,7 @@
 | 項目 | 決め |
 |---|---|
 | 引数 | `init [--test] [--bridge-url <URL>] [--json]` |
-| 動き | 置き場・`config.json` の見本・`secrets/bridge-shared-secret`(32 バイトの乱数の Base64)・`secrets/assertion-private-key.pem`(RSA 2048)を作ります。在る物は作り直しません。在る鍵の権限が広ければ、持ち主だけに直します。毎回、秘密鍵から公開鍵の JWK を出します。`--test` は置き場に `.test-home` の印を置きます。`--bridge-url` は、置いた受け取り役の URL(置く道具が出した、頭が `https` の URL。頭が `http`・`wss`・`ws` の URL も可)から橋の宛先を作り、設定の `bridge.url` だけを書きます。頭は `https`・`wss` なら `wss`、`http`・`ws` なら `ws`、path は `/bridge` で、問いと `#` の後ろは捨てます。ほかの設定の値は変えません |
+| 動き | 置き場・`config.json` の見本・`secrets/bridge-shared-secret`(32 バイトの乱数の Base64)・`secrets/assertion-private-key.pem`(RSA 2048)を作ります。在る物は作り直しません。在る鍵の権限が広ければ、持ち主だけに直します。毎回、秘密鍵から公開鍵の JWK を出します。`--test` は置き場に `.test-home` の印を置きます。`--bridge-url` は、置いた受け取り役の URL(置く道具が出した、頭が `https` の URL。頭が `http`・`wss`・`ws` の URL も可)から橋の宛先を作り、設定の `bridge.url` だけを書きます。頭は `https`・`wss` なら `wss`、`http`・`ws` なら `ws`、path は `/bridge` で、問いと `#` の後ろは捨てます。ほかの設定の値は変えません。書き直す時は、元の `config.json` の権限を引き継ぎます(Windows を除く)。 |
 | 人向けの出力 | `作った: <相対 path>` と `在った: <相対 path>` の行・`権限を直した: <相対 path>` の行・`--bridge-url` の時は `橋の宛先: <URL>(書いた)` か `橋の宛先: <URL>(同じ値が在った)`・空行・`LINE Developers のコンソールに登録する公開鍵:`・JWK の JSON(1 行) |
 | `--json` の鍵 | `created`(相対 path の配列)・`kept`(同)・`fixedPermissions`(同)・`publicJwk`(`kty`・`alg`・`use`・`e`・`n`。`kid` は入れない)・`testHome`(真偽)。`--bridge-url` の時だけ `bridgeUrl`(書いた橋の宛先)・`bridgeUrlChanged`(真偽。同じ値が在った時は false) |
 | 終了コード | 0・2・3・4 |

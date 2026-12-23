@@ -21,6 +21,7 @@
 | `state/questions/<番号>.json` | `aafc-question/1` | handoff | `conversation-<会話の ID>` | 既定 |
 | `state/answers/<番号>.json` | `aafc-answer/1` | 本体の AI(`answer` か直に) | なし(1 人が 1 回) | 既定 |
 | `state/answers/consumed/<番号>.json` | `aafc-answer/1` | handoff(取り込んだ答えを寄せる) | なし | 既定 |
+| `state/retries/<番号>.json` | 表 2.11 | handoff | なし(書き手 1 つ) | 既定 |
 | `state/rejections/<番号>.json` | 表 2.6 | handoff・delivery | なし | 既定 |
 | `state/rejections/<番号>.answer.json` | `aafc-answer/1`(検査に落ちた答えをそのまま寄せた物) | handoff | なし | 既定 |
 | `state/tasks/<番号>.json` | `aafc-task/1` | handoff | `conversation-<会話の ID>` | 既定 |
@@ -163,6 +164,19 @@
 
 `updatedAt` が 90 秒より古い、または `stoppedAt` が在れば、常駐は止まっていると見ます。
 
+### 2.11 届け直しの時刻 `state/retries/<番号>.json`
+
+送り直しの上限を使った答え(`delivery_unconfirmed`)を、行を足さずに届け直した時の、最後に試した時刻です。上書きで書きます(原子的な書き込み)。
+
+| 欄 | 中身 |
+|---|---|
+| `id` | 質問の番号 |
+| `count` | 配達の記録の `retrying` の行の数(書いた時) |
+| `lastAt` | 最後に試した時刻(ISO 8601) |
+| `reason` | `delivery_unconfirmed` |
+
+handoff は、`count` と `reason` が配達の記録の最後の `retrying` の行と同じで、`lastAt` がその行より新しい時だけ、間隔の起点にこの時刻を使います。常駐を起こし直しても、900 秒の間隔を守ります。質問を閉じた時に消します。
+
 ## 3. 書き方(芯の store が持つ決まり)
 
 ### 3.1 原子的な書き込み
@@ -173,6 +187,7 @@
 | rename のやり直し | `EPERM`・`EACCES`・`EBUSY` で断られたら、25 ms・50 ms・…と間を延ばして 8 回まで |
 | 読む側のやり直し | `EPERM`・`EBUSY` と、JSON の途中の読みに当たったら、20 ms 置いて 5 回まで。無いファイルは null |
 | 失敗 | やり直しを使い切ったら `store_error`(`detail` は錯誤の種類と相対 path だけ) |
+| 権限の引き継ぎ | `init --bridge-url` が `config.json` を書き直す時は、置き換える前の file の権限(mode)を一時の file に写してから rename する(Windows を除く) |
 
 ### 3.2 追記のファイル(`.jsonl`)
 
